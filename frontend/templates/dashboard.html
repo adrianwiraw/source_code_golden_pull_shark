@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Shark Bot · Control Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: rgba(17, 25, 45, .88);
+      --panel-soft: #111a2e;
+      --line: rgba(151, 174, 216, .13);
+      --text: #edf3ff;
+      --muted: #8290aa;
+      --cyan: #54e5d1;
+      --blue: #7d9dff;
+      --amber: #ffce75;
+      --red: #ff7e88;
+      --mono: "DM Mono", ui-monospace, monospace;
+      --sans: "DM Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font: 14px var(--sans);
+      background:
+        radial-gradient(ellipse at 12% -10%, rgba(52, 94, 171, .26), transparent 38rem),
+        radial-gradient(ellipse at 95% 15%, rgba(27, 159, 147, .12), transparent 34rem),
+        var(--bg);
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .shell { max-width: 1180px; margin: auto; padding: 34px 28px 56px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 32px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .mark {
+      display: grid; place-items: center; width: 43px; height: 43px;
+      color: #07151a; background: var(--cyan); border-radius: 14px;
+      font-size: 24px; font-weight: 700; box-shadow: 0 0 30px #54e5d133;
+    }
+    h1 { margin: 0; font-size: 19px; letter-spacing: -.4px; }
+    .subtitle { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .pill, .connection {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px;
+      color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(14, 21, 39, .75); font-size: 12px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--cyan); box-shadow: 0 0 12px #54e5d188; }
+    .dot.paused { background: var(--amber); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+    .main-column, .side-column { display: grid; gap: 18px; }
+    .hero {
+      position: relative; overflow: hidden; padding: 27px 28px 24px;
+      background: linear-gradient(115deg, rgba(24, 42, 71, .96), rgba(17, 27, 48, .94));
+      border: 1px solid rgba(123, 158, 221, .19); border-radius: 20px;
+    }
+    .hero:after { content: ""; position: absolute; width: 230px; height: 230px; right: -80px; top: -110px; border: 1px solid #54e5d11f; border-radius: 50%; box-shadow: 0 0 0 30px #54e5d10a, 0 0 0 62px #54e5d108; }
+    .eyebrow { color: var(--cyan); font: 11px var(--mono); letter-spacing: 1px; text-transform: uppercase; }
+    .hero-row { display: flex; justify-content: space-between; gap: 22px; align-items: flex-start; }
+    .hero h2 { margin: 12px 0 7px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -1px; }
+    .hero p { max-width: 510px; margin: 0; color: #9eacc4; line-height: 1.65; }
+    .mode-badge { flex: 0 0 auto; margin-top: 2px; padding: 8px 11px; border-radius: 9px; font: 11px var(--mono); }
+    .mode-badge.dry { color: var(--cyan); background: #54e5d113; border: 1px solid #54e5d133; }
+    .mode-badge.live { color: var(--amber); background: #ffce7513; border: 1px solid #ffce7533; }
+    .progress-head { display: flex; justify-content: space-between; gap: 12px; margin-top: 27px; color: #aab8cf; font-size: 12px; }
+    .progress-head strong { color: var(--text); font: 12px var(--mono); }
+    .track { height: 7px; margin-top: 11px; overflow: hidden; background: #090f1d; border-radius: 99px; }
+    .fill { width: 0; height: 100%; background: linear-gradient(90deg, #54e5d1, #7d9dff); border-radius: inherit; transition: width .45s ease; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 17px; }
+    .card { min-height: 118px; padding: 18px; }
+    .card-label { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+    .card-label span:last-child { color: #657693; font: 11px var(--mono); }
+    .card-value { margin-top: 16px; font: 25px var(--mono); letter-spacing: -1px; }
+    .card-foot { margin-top: 6px; color: #6f7e99; font-size: 11px; }
+    .panel { padding: 20px; }
+    .panel-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .panel-title h3 { margin: 0; font-size: 14px; }
+    .panel-title span { color: var(--muted); font: 10px var(--mono); }
+    .activity { display: grid; gap: 2px; }
+    .run-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 4px; border-top: 1px solid #9bb0d00e; }
+    .run-status { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+    .run-status.merged { background: var(--cyan); }
+    .run-status.failed { background: var(--red); }
+    .run-status.dry_run { background: var(--blue); }
+    .run-name { overflow: hidden; color: #dce6f8; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .run-meta { margin-top: 4px; overflow: hidden; color: #7787a2; text-overflow: ellipsis; white-space: nowrap; font: 10px var(--mono); }
+    .run-time { color: #7887a0; font: 10px var(--mono); }
+    .empty { padding: 27px 8px; color: var(--muted); text-align: center; font-size: 12px; }
+    .controls { display: grid; gap: 10px; }
+    .button {
+      display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%;
+      min-height: 42px; padding: 10px 14px; cursor: pointer; border: 1px solid var(--line);
+      border-radius: 11px; background: #18243a; transition: .18s ease;
+    }
+    .button:hover:not(:disabled) { transform: translateY(-1px); border-color: #54e5d155; background: #1b2b43; }
+    .button:disabled { cursor: not-allowed; opacity: .48; }
+    .button.primary { color: #071a18; background: var(--cyan); border-color: var(--cyan); font-weight: 700; }
+    .button.primary:hover:not(:disabled) { background: #78f3e2; }
+    .button.warning { color: var(--amber); }
+    .button.danger { color: var(--red); }
+    .hint { margin: 12px 0 0; color: #8290aa; font-size: 11px; line-height: 1.6; }
+    .token-row { display: flex; gap: 8px; }
+    .token-input { min-width: 0; flex: 1; padding: 9px 10px; color: var(--text); background: #0b1222; border: 1px solid var(--line); border-radius: 9px; outline: none; }
+    .token-input:focus { border-color: #54e5d188; }
+    .small-button { padding: 8px 11px; color: var(--cyan); background: #54e5d111; border: 1px solid #54e5d133; border-radius: 9px; cursor: pointer; font-size: 11px; }
+    .connection { font-size: 10px; }
+    .connection.error { color: var(--red); border-color: #ff7e8833; }
+    .connection.ok { color: var(--cyan); }
+    .toast { position: fixed; right: 24px; bottom: 24px; max-width: min(440px, calc(100vw - 48px)); padding: 13px 16px; color: var(--text); background: #1b2940; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px #0007; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; color: #5f6e88; font: 10px var(--mono); }
+    @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } .side-column { grid-row: 1; grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 580px) { .shell { padding: 22px 15px 40px; } header { align-items: flex-start; } .header-right { flex-direction: column-reverse; align-items: flex-end; gap: 7px; } .stats { grid-template-columns: 1fr 1fr; } .stats .card:last-child { grid-column: span 2; } .side-column { grid-template-columns: 1fr; } .hero { padding: 22px 19px; } .hero-row { flex-direction: column; gap: 6px; } footer { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="mark" aria-label="Logo hiu">
+          <svg viewBox="0 0 48 48" role="img" aria-hidden="true">
+            <path d="M5 25c7-8 17-12 29-10l9-7-2 12c3 3 4 6 4 9l-8-3c-7 6-16 9-27 6l-7 5 2-8-5-4 5-1Z" fill="currentColor"/>
+            <path d="m19 19 7-11 5 10-12 1Z" fill="currentColor"/>
+            <circle cx="35" cy="21" r="1.7" fill="#0b1020"/>
+            <path d="m14 32 7 8 2-7m7-1 6 6 1-9" fill="currentColor"/>
+          </svg>
+        </div>
+        <div><h1>Shark Bot</h1><div class="subtitle">GitHub automation · Control room</div></div>
+      </div>
+      <div class="header-right">
+        <span class="connection" id="connection"><i class="dot"></i><span>Belum terhubung</span></span>
+        <span class="pill"><i class="dot live" id="activityDot"></i><span id="activityLabel">Menunggu koneksi</span></span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="main-column">
+        <article class="hero">
+          <div class="hero-row">
+            <div>
+              <div class="eyebrow">◈ &nbsp; Repository overview</div>
+              <h2>Halo, operator.</h2>
+              <p>Pantau progres bot, kuota harian, dan aktivitas terbaru di satu tempat.</p>
+            </div>
+            <span class="mode-badge dry" id="modeBadge">MENUNGGU STATUS</span>
+          </div>
+          <div class="progress-head"><span>Progres target</span><strong id="targetProgress">—</strong></div>
+          <div class="track"><div class="fill" id="progressBar"></div></div>
+        </article>
+
+        <section class="stats">
+          <article class="card">
+            <div class="card-label"><span>Total selesai</span><span>ALL TIME</span></div>
+            <div class="card-value" id="totalValue">—</div>
+            <div class="card-foot">dari target PR</div>
+          </article>
+          <article class="card">
+            <div class="card-label"><span>Kuota hari ini</span><span>DAILY</span></div>
+            <div class="card-value" id="todayValue">—</div>
+            <div class="card-foot">percobaan tercatat hari ini</div>
+          </article>
+          <article class="card">
+            <div class="card-label"><span>Request konten</span><span>ROLLING 1H</span></div>
+            <div class="card-value" id="bucketValue">—</div>
+            <div class="card-foot">anggaran API pembuatan konten</div>
+          </article>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title"><h3>Aktivitas terbaru</h3><span id="runCount">LOCAL RUN HISTORY</span></div>
+          <div class="activity" id="activity"><div class="empty">Masukkan API token untuk memuat riwayat.</div></div>
+        </section>
+      </section>
+
+      <aside class="side-column">
+        <section class="panel">
+          <div class="panel-title"><h3>Kontrol bot</h3><span id="gateLabel">GATE —</span></div>
+          <div class="controls">
+            <button class="button primary" id="runButton" disabled>▶ &nbsp; Jalankan satu run</button>
+            <button class="button warning" id="pauseButton" disabled>Ⅱ &nbsp; Pause otomatis</button>
+            <button class="button" id="resumeButton" disabled>↻ &nbsp; Resume otomatis</button>
+          </div>
+          <p class="hint" id="controlHint">Simpan token API untuk mengaktifkan kontrol.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title"><h3>Koneksi aman</h3><span>BEARER AUTH</span></div>
+          <div class="token-row">
+            <input class="token-input" id="tokenInput" type="password" placeholder="API token" autocomplete="off" spellcheck="false">
+            <button class="small-button" id="connectButton">Simpan</button>
+          </div>
+          <p class="hint">Token disimpan di session browser ini dan diteruskan ke API bot melalui koneksi same-origin.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title"><h3>Runtime</h3><span>LIVE SNAPSHOT</span></div>
+          <div class="run-row"><i class="run-status" id="runtimeDot"></i><div><div class="run-name" id="runtimeState">Belum ada data</div><div class="run-meta">Status kontrol otomatis</div></div><span class="run-time" id="runtimeStreak">—</span></div>
+          <div class="run-row"><i class="run-status"></i><div><div class="run-name">Jam bergulir</div><div class="run-meta">Run dalam 60 menit</div></div><span class="run-time" id="hourValue">—</span></div>
+          <div class="run-row"><i class="run-status"></i><div><div class="run-name">Estimasi target</div><div class="run-meta">Berdasarkan kapasitas harian</div></div><span class="run-time" id="estimateValue">—</span></div>
+        </section>
+      </aside>
+    </div>
+    <footer><span>SHARK BOT · LOCAL CONTROL PLANE</span><span id="updatedAt">Belum diperbarui</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    const tokenInput = document.getElementById("tokenInput");
+    const connection = document.getElementById("connection");
+    const toast = document.getElementById("toast");
+    let statusSnapshot = null;
+    let toastTimer;
+    tokenInput.value = sessionStorage.getItem("sharkBotToken") || "";
+
+    function notify(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 3600);
+    }
+
+    function authHeaders() {
+      const token = sessionStorage.getItem("sharkBotToken") || "";
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(`/api/${path}`, {
+        ...options,
+        headers: { ...authHeaders(), ...(options.headers || {}) }
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        throw new Error(`HTTP ${response.status}${detail ? ` · ${detail}` : ""}`);
+      }
+      return response.json();
+    }
+
+    function setConnection(ok, message) {
+      connection.className = `connection ${ok ? "ok" : "error"}`;
+      connection.innerHTML = `<i class="dot ${ok ? "live" : ""}"></i><span></span>`;
+      connection.querySelector("span").textContent = message;
+    }
+
+    function renderStatus(data) {
+      statusSnapshot = data;
+      const done = Number(data.total) || 0;
+      const target = Number(data.target) || 0;
+      const progress = target > 0 ? Math.min(100, done / target * 100) : 0;
+      document.getElementById("totalValue").textContent = done.toLocaleString("id-ID");
+      document.getElementById("targetProgress").textContent = `${done.toLocaleString("id-ID")} / ${target.toLocaleString("id-ID")} · ${progress.toFixed(1)}%`;
+      document.getElementById("progressBar").style.width = `${progress}%`;
+      document.getElementById("todayValue").textContent = data.hari_ini || "—";
+      document.getElementById("bucketValue").textContent = data.bucket || "—";
+      document.getElementById("hourValue").textContent = String(data.jam_terakhir ?? "—");
+      document.getElementById("estimateValue").textContent = `${data.estimasi_hari ?? "—"} hari`;
+      document.getElementById("modeBadge").textContent = data.dry_run ? "DRY RUN · AMAN" : "LIVE · GITHUB";
+      document.getElementById("modeBadge").className = `mode-badge ${data.dry_run ? "dry" : "live"}`;
+      document.getElementById("gateLabel").textContent = `GATE ${data.gate || "READY"}`;
+      document.getElementById("activityLabel").textContent = data.paused ? "Dijeda" : "Bot aktif";
+      document.getElementById("activityDot").className = `dot ${data.paused ? "paused" : "live"}`;
+      document.getElementById("runtimeState").textContent = data.paused ? "Loop otomatis dijeda" : "Loop otomatis aktif";
+      document.getElementById("runtimeDot").className = `run-status ${data.paused ? "" : "merged"}`;
+      document.getElementById("runtimeStreak").textContent = `gagal ${data.streak}`;
+      document.getElementById("pauseButton").disabled = !!data.paused;
+      document.getElementById("resumeButton").disabled = !data.paused;
+      document.getElementById("controlHint").textContent = data.dry_run
+        ? "Mode simulasi aktif. Run manual tidak membuat perubahan GitHub."
+        : "Mode live aktif. Run dapat membuat PR dan mencoba merge otomatis.";
+      document.getElementById("updatedAt").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID")}`;
+    }
+
+    function renderRuns(rows) {
+      const activity = document.getElementById("activity");
+      document.getElementById("runCount").textContent = `${rows.length} LATEST`;
+      if (!rows.length) {
+        activity.innerHTML = '<div class="empty">Belum ada aktivitas. Run simulasi akan muncul di sini.</div>';
+        return;
+      }
+      activity.replaceChildren(...rows.map((run) => {
+        const row = document.createElement("div");
+        row.className = "run-row";
+        const dot = document.createElement("i");
+        dot.className = `run-status ${run.status || ""}`;
+        const description = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "run-name";
+        name.textContent = `${run.status || "run"}${run.pr_number ? ` · PR #${run.pr_number}` : ""}`;
+        const meta = document.createElement("div");
+        meta.className = "run-meta";
+        meta.textContent = `${run.path || "—"}${run.error ? ` · ${run.error}` : ""}`;
+        description.append(name, meta);
+        const time = document.createElement("span");
+        time.className = "run-time";
+        time.textContent = run.created_at ? new Date(run.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+        row.append(dot, description, time);
+        return row;
+      }));
+    }
+
+    async function refresh() {
+      if (!sessionStorage.getItem("sharkBotToken")) return;
+      try {
+        const [status, runs] = await Promise.all([api("status"), api("runs?limit=8")]);
+        renderStatus(status);
+        renderRuns(runs);
+        setConnection(true, "Terhubung");
+        document.getElementById("runButton").disabled = false;
+        document.getElementById("pauseButton").disabled = !!status.paused;
+        document.getElementById("resumeButton").disabled = !status.paused;
+      } catch (error) {
+        setConnection(false, "Koneksi gagal");
+        document.getElementById("controlHint").textContent = error.message;
+      }
+    }
+
+    document.getElementById("connectButton").addEventListener("click", async () => {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        sessionStorage.removeItem("sharkBotToken");
+        notify("Masukkan API token untuk menghubungkan dashboard.");
+        return;
+      }
+      sessionStorage.setItem("sharkBotToken", token);
+      await refresh();
+    });
+
+    document.getElementById("runButton").addEventListener("click", async () => {
+      if (!statusSnapshot) return;
+      if (!statusSnapshot.dry_run && !window.confirm("Mode LIVE aktif. Bot akan membuat PR dan mencoba merge otomatis. Lanjutkan satu run?")) return;
+      try {
+        const result = await api("run", { method: "POST" });
+        notify(result.skip ? `Run dilewati: ${result.skip}` : result.dry ? "Simulasi selesai; tidak ada perubahan GitHub." : result.ok ? "Run berhasil." : `Run gagal: ${result.error || "periksa log"}`);
+        await refresh();
+      } catch (error) { notify(error.message); }
+    });
+
+    document.getElementById("pauseButton").addEventListener("click", async () => {
+      try { await api("pause", { method: "POST" }); notify("Loop otomatis dijeda."); await refresh(); }
+      catch (error) { notify(error.message); }
+    });
+    document.getElementById("resumeButton").addEventListener("click", async () => {
+      if (!statusSnapshot?.dry_run && !window.confirm("Mode LIVE aktif. Resume akan mengaktifkan loop otomatis yang dapat membuat dan merge PR. Lanjutkan?")) return;
+      try { await api("resume", { method: "POST" }); notify("Loop otomatis dilanjutkan."); await refresh(); }
+      catch (error) { notify(error.message); }
+    });
+
+    if (sessionStorage.getItem("sharkBotToken")) refresh();
+    setInterval(refresh, 10000);
+  </script>
+</body>
+</html>
